@@ -1,0 +1,71 @@
+services:
+  webapp:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - CONNECTION_STRING=Host=db;Port=5432;Database=wbDatabase;Username=postgres;Password=${DB_PASSWORD}
+
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+
+      - API_KEY_VPS=${API_KEY_VPS}
+      - API_KEY_MVM=${API_KEY_MVM}
+      - API_KEY_GVA=${API_KEY_GVA}
+      - API_KEY_AAV=${API_KEY_AAV}
+      - API_KEY_KIM=${API_KEY_KIM}
+      - API_KEY_SEO=${API_KEY_SEO}
+      - API_KEY_VAI=${API_KEY_VAI}
+      - API_KEY_LEV=${API_KEY_LEV}
+      - API_KEY_GAV=${API_KEY_GAV}
+      - API_KEY_GYA=${API_KEY_GYA}
+      - API_KEY_URI=${API_KEY_URI}
+      - API_KEY_TLR=${API_KEY_TLR}
+      - CABINETS=${CABINETS}
+    volumes:
+      - aspnet-keys:/app/keys
+    env_file:
+      - .env
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  db:
+    image: postgres:16
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: wbDatabase
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+  backup_data:
+  aspnet-keys:
+
+networks:
+  app-network:
+    driver: bridge
